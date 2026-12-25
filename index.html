@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Intern Assessment</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f3f3f3);--dim:light-dark(#5c5c5c,#a9a9a9);--line:light-dark(#d9d9d9,#383838);--soft:light-dark(#f3f3f3,#1c1c1c);--red:light-dark(#d00026,#ff5a6e);--on:light-dark(#fff,#0e0e0e)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1000px;margin:auto;padding:0 20px 64px}
+main.wide{max-width:1400px}
+h1,h2{font-stretch:112%;font-weight:800;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,7vw,56px)}h2{font-size:24px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 18px;border:2px solid var(--ink);background:var(--bg);font-weight:700;cursor:pointer}
+button.go{background:var(--ink);color:var(--on)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--dim);border-radius:0;background:var(--bg)}
+label{display:block;font-weight:600}label input,label select{margin-top:4px;font-weight:400}
+.err{color:var(--red);font-weight:600;min-height:1.5em;margin:0}
+.dim{color:var(--dim)}
+.start{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding-top:56px;border-top:10px solid var(--ink)}
+.start form{display:grid;gap:16px;align-content:start}
+.facts{display:flex;gap:32px;margin:28px 0}.facts b{display:block;font-size:52px;line-height:1;font-weight:800;font-stretch:112%}
+.start li{margin-bottom:8px}.start ul{padding-left:20px}
+.bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:20px;padding:12px 0;background:var(--bg);border-bottom:4px solid var(--ink)}
+#clock{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+#clock.low{color:var(--red)}
+#saved{flex:1;font-size:14px}
+.test{display:grid;grid-template-columns:1fr 232px;gap:48px;padding-top:28px}
+#text{font-size:21px;line-height:1.4;font-weight:600;margin:6px 0 16px;white-space:pre-wrap}
+pre{margin:0 0 20px;padding:16px;background:var(--soft);overflow-x:auto;font:15px/1.55 ui-monospace,Menlo,Consolas,monospace;tab-size:2}
+#options{display:grid;gap:10px;border:0;padding:0;margin:0}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--dim);cursor:pointer;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere}
+.opt:hover{background:var(--soft)}.opt input{flex:none;width:20px;min-height:20px;height:20px;margin:2px 0 0;accent-color:var(--red)}
+.opt:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);font-weight:600}
+.nav{display:flex;gap:12px;margin-top:24px}
+#map h3{font-size:14px;margin:0 0 6px}#map div{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:16px}
+#map button{min-height:34px;padding:0;border:1px solid var(--dim);font-size:14px;font-weight:600}
+#map .done{background:var(--ink);color:var(--on);border-color:var(--ink)}
+#map .here{outline:3px solid var(--red);outline-offset:-1px}
+.end{padding-top:80px;border-top:10px solid var(--ink);display:grid;gap:16px;justify-items:start}
+dialog{border:3px solid var(--ink);background:var(--bg);color:inherit;max-width:440px;padding:24px}dialog::backdrop{background:#0009}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.adm{display:grid;gap:32px;padding-top:32px;border-top:10px solid var(--ink)}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}thead th{border-bottom:3px solid var(--ink);white-space:nowrap}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}td .dim{display:block;font-size:13px}
+.m{display:block;height:6px;width:64px;background:var(--line);margin-top:4px}.m i{display:block;height:100%;background:var(--ink)}.m.bad i{background:var(--red)}
+td button{min-height:32px;padding:2px 10px;border-width:1px;font-size:13px}
+@media(max-width:760px){.start,.test{grid-template-columns:1fr;gap:28px}.start{padding-top:32px}#map div{grid-template-columns:repeat(10,1fr)}.facts b{font-size:42px}}
+</style>
+</head>
+<body>
+<main id="app"><p style="padding-top:40px">Loading…</p></main>
+
+<template id="t-start">
+  <section class="start">
+    <div>
+      <h1 id="title"></h1>
+      <div class="facts"><div><b id="count"></b>questions</div><div><b id="mins"></b>minutes</div></div>
+      <p id="topics"></p>
+      <ul>
+        <li>The clock starts when you press Start and does not pause.</li>
+        <li>No negative marking, so answer everything.</li>
+        <li>You can skip questions and come back to them.</li>
+        <li>Work on your own, without AI tools or search. Leaving this tab is counted and shown to the hiring team.</li>
+        <li>If you get disconnected, open this link again and enter the same email and phone number.</li>
+      </ul>
+    </div>
+    <form id="form">
+      <label>Full name<input id="name" autocomplete="name" maxlength="80" required></label>
+      <label>Email<input id="email" type="email" autocomplete="email" maxlength="120" required></label>
+      <label>Phone<input id="phone" type="tel" autocomplete="tel" maxlength="20" required></label>
+      <label>College and branch<input id="college" maxlength="120" required></label>
+      <label id="codebox" hidden>Access code<input id="code" autocomplete="off" maxlength="60"></label>
+      <p class="err" id="err" role="alert"></p>
+      <button class="go" id="begin">Start the test</button>
+    </form>
+  </section>
+</template>
+
+<template id="t-test">
+  <div class="bar"><span id="clock" role="timer"></span><span id="saved" class="dim" role="status"></span><button id="finish">Submit</button></div>
+  <div class="test">
+    <section>
+      <div class="dim" id="where"></div>
+      <p id="text"></p>
+      <pre id="snippet" hidden></pre>
+      <div id="options" role="radiogroup" aria-labelledby="text"></div>
+      <div class="nav"><button id="prev">Back</button><button class="go" id="next">Next</button></div>
+    </section>
+    <aside id="map" aria-label="All questions"></aside>
+  </div>
+  <dialog id="confirm"><h2>Submit your test?</h2><p id="left"></p><div class="row"><button class="go" id="yes">Submit</button><button id="no">Keep working</button></div></dialog>
+</template>
+
+<template id="t-admin">
+  <section class="adm">
+    <div class="row" style="justify-content:space-between"><h1>Results</h1><div class="row"><button id="reload">Refresh</button><button class="go" id="csv">Download CSV</button></div></div>
+    <p class="err" id="err" role="alert"></p>
+    <form class="set" id="set">
+      <label>Title<input id="s-title" maxlength="80"></label>
+      <label>Test<select id="s-open"><option value="1">Open</option><option value="">Closed</option></select></label>
+      <label>Minutes<input id="s-min" type="number" min="1" max="240"></label>
+      <label>Access code<input id="s-code" placeholder="None"></label>
+      <label>Candidates see score<select id="s-score"><option value="">No</option><option value="1">Yes</option></select></label>
+      <button class="go">Save settings</button>
+    </form>
+    <div><h2 id="sum"></h2><div class="scroll"><table id="people"></table></div></div>
+    <div><h2>How each question did</h2><p class="dim">Almost everyone right or almost everyone wrong means a question is not separating people. Swap it out.</p><div class="scroll"><table id="qs"></table></div></div>
+  </section>
+</template>
+
+<script src="config.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const app = $('app');
+const show = id => app.replaceChildren($(id).content.cloneNode(true));
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const store = { get(k) { try { return sessionStorage.getItem(k) || localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} }, del(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch {} } };
+
+async function rpc(fn, args = {}) {
+  const r = await fetch(`${CONFIG.url}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: CONFIG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(`Server error ${r.status}`);
+  return r.json();
+}
+async function retry(fn, args, tries = 5) {
+  for (let i = 1; ; i++) {
+    try { return await rpc(fn, args); } catch (e) { if (i >= tries) throw e; await wait(500 * 2 ** i * (0.5 + Math.random())); }
+  }
+}
+
+/* ---------- candidate ---------- */
+
+async function boot() {
+  const token = store.get('exam-token');
+  if (token) {
+    const p = await retry('exam_resume', { p_token: token });
+    if (p.ok) return test(p);
+    store.del('exam-token');
+  }
+  start(await retry('exam_intro'));
+}
+
+function start(intro) {
+  show('t-start');
+  document.title = $('title').textContent = intro.title;
+  $('count').textContent = intro.count;
+  $('mins').textContent = intro.minutes;
+  $('topics').textContent = 'Covers ' + intro.sections.join(', ') + '.';
+  $('codebox').hidden = !intro.needs_code;
+  if (!intro.open) $('err').textContent = 'The test is not open yet. If you already started, enter your details to continue.';
+  $('form').onsubmit = async e => {
+    e.preventDefault();
+    $('begin').disabled = true;
+    $('err').textContent = '';
+    try {
+      const p = await retry('exam_start', { p_name: $('name').value, p_email: $('email').value, p_phone: $('phone').value, p_college: $('college').value, p_code: $('code').value });
+      if (p.ok) return test(p);
+      $('err').textContent = p.error;
+    } catch { $('err').textContent = 'Could not reach the server. Check your connection and press Start again.'; }
+    $('begin').disabled = false;
+  };
+}
+
+function test(paper) {
+  store.set('exam-token', paper.token);
+  const qs = paper.questions, picks = paper.picks;
+  let at = 0, end = Date.now() + paper.left, switches = paper.switches, dirty = false, busy = null, timer, over = false;
+  show('t-test');
+
+  const sections = [...new Set(qs.map(q => q.section))];
+  $('map').append(...sections.flatMap(s => [el('h3', { textContent: s }),
+    el('div', {}, ...qs.map((q, i) => q.section === s && el('button', { id: 'q' + i, textContent: i + 1, onclick: () => go(i) })).filter(Boolean))]));
+
+  const mark = () => qs.forEach((q, i) => {
+    const b = $('q' + i), done = q.id in picks;
+    b.className = (done ? 'done ' : '') + (i === at ? 'here' : '');
+    b.setAttribute('aria-label', `Question ${i + 1}, ${done ? 'answered' : 'not answered'}`);
+  });
+  function go(i) {
+    at = i;
+    const q = qs[i];
+    $('where').textContent = `Question ${i + 1} of ${qs.length} · ${q.section}`;
+    $('text').textContent = q.question;
+    $('snippet').hidden = !q.code;
+    $('snippet').textContent = q.code;
+    $('options').replaceChildren(...q.options.map((o, n) => el('label', { className: 'opt' },
+      el('input', { type: 'radio', name: 'opt', checked: picks[q.id] === n, onchange: () => { picks[q.id] = n; mark(); changed(); } }), el('span', { textContent: o }))));
+    $('prev').disabled = !i;
+    $('next').textContent = i === qs.length - 1 ? 'Finish' : 'Next';
+    mark();
+  }
+  $('prev').onclick = () => go(at - 1);
+  $('next').onclick = () => at === qs.length - 1 ? ask() : go(at + 1);
+
+  function changed() { dirty = true; $('saved').textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(save, 1200); }
+  async function save() {
+    if (busy || over || !dirty) return;
+    dirty = false;
+    busy = rpc('exam_save', { p_token: paper.token, p_picks: picks, p_switches: switches });
+    try {
+      const r = await busy;
+      if (r.finished) { busy = null; return finished(r); }
+      if (r.ok) { end = Date.now() + r.left; if (!over) $('saved').textContent = dirty ? 'Saving…' : 'Saved'; }
+    } catch {
+      dirty = true;
+      if (!over) $('saved').textContent = 'Connection lost. Retrying, keep going.';
+    }
+    busy = null;
+    if (dirty && !over) { clearTimeout(timer); timer = setTimeout(save, 3000); }
+  }
+  const away = () => { if (document.hidden && !over) { switches++; dirty = true; save(); } };
+  document.addEventListener('visibilitychange', away);
+
+  function ask() {
+    const open = qs.length - Object.keys(picks).length;
+    $('left').textContent = open ? `${open} ${open === 1 ? 'question is' : 'questions are'} still unanswered. You cannot come back after submitting.` : 'Every question is answered. You cannot come back after submitting.';
+    $('confirm').showModal();
+  }
+  $('finish').onclick = ask;
+  $('no').onclick = () => $('confirm').close();
+  $('yes').onclick = submit;
+
+  async function submit() {
+    if (over) return;
+    over = true;
+    clearTimeout(timer);
+    clearInterval(tick);
+    if ($('confirm').open) $('confirm').close();
+    app.replaceChildren(el('section', { className: 'end' }, el('h1', { textContent: 'Submitting…' }), el('p', { textContent: 'Keep this tab open.' })));
+    try { await busy; } catch {}
+    try {
+      const r = await retry('exam_save', { p_token: paper.token, p_picks: picks, p_switches: switches, p_final: true }, 6);
+      if (!r.ok) throw new Error(r.error);
+      finished(r);
+    } catch {
+      app.replaceChildren(el('section', { className: 'end' }, el('h1', { textContent: 'Not submitted yet' }),
+        el('p', { textContent: 'We could not reach the server. Check your connection and try again. Answers saved earlier are safe.' }),
+        el('button', { className: 'go', textContent: 'Try again', onclick: () => { over = false; submit(); } })));
+    }
+  }
+  function finished(r) {
+    over = true;
+    clearInterval(tick);
+    clearTimeout(timer);
+    store.del('exam-token');
+    document.removeEventListener('visibilitychange', away);
+    app.replaceChildren(el('section', { className: 'end' }, el('h1', { textContent: `Done. Thanks, ${paper.name}.` }),
+      el('p', { textContent: 'score' in r ? `You scored ${r.score} out of ${r.of}.` : 'Your answers are in. The hiring team will be in touch.' }), el('p', { textContent: 'You can close this tab.' })));
+  }
+  const tick = setInterval(draw, 250);
+  function draw() {
+    const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    $('clock').className = s <= 120 ? 'low' : '';
+    if (!s) submit();
+  }
+  go(Math.max(0, qs.findIndex(q => !(q.id in picks))));
+  draw();
+}
+
+/* ---------- admin ---------- */
+
+function login(msg = '') {
+  const form = el('form', { className: 'end' }, el('h1', { textContent: 'Results' }),
+    el('label', {}, 'Admin key', el('input', { id: 'key', type: 'password', autocomplete: 'current-password', required: true })),
+    el('p', { className: 'err', textContent: msg, role: 'alert' }), el('button', { className: 'go', textContent: 'Open results' }));
+  form.onsubmit = e => { e.preventDefault(); admin($('key').value.trim()); };
+  app.replaceChildren(form);
+}
+
+async function admin(key) {
+  let d;
+  try { d = await rpc('exam_admin', { p_key: key }); } catch { return login('Could not reach the server. Try again.'); }
+  if (!d.ok) { try { sessionStorage.removeItem('exam-admin'); } catch {} return login(d.error); }
+  try { sessionStorage.setItem('exam-admin', key); } catch {}
+  app.className = 'wide';
+  show('t-admin');
+
+  const s = d.settings;
+  $('s-title').value = s.title; $('s-open').value = s.is_open ? '1' : ''; $('s-min').value = s.minutes; $('s-code').value = s.access_code; $('s-score').value = s.show_score ? '1' : '';
+  $('reload').onclick = () => admin(key);
+  $('set').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      const r = await rpc('exam_admin_settings', { p_key: key, p_title: $('s-title').value, p_open: !!$('s-open').value, p_minutes: Number($('s-min').value), p_code: $('s-code').value, p_show_score: !!$('s-score').value });
+      if (r.ok) return admin(key);
+      $('err').textContent = r.error;
+    } catch { $('err').textContent = 'Settings were not saved. Try again.'; }
+  };
+
+  const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+  const done = d.people.filter(p => p.status !== 'in_progress').sort((a, b) => pct(b.score, b.of) - pct(a.score, a.of) || a.minutes - b.minutes);
+  const live = d.people.filter(p => p.status === 'in_progress');
+  done.forEach((p, i) => {
+    p.rank = i && pct(p.score, p.of) === pct(done[i - 1].score, done[i - 1].of) ? done[i - 1].rank : i + 1; // equal scores share a rank
+    const v = p.sections.map(x => pct(x.right, x.of)), hi = Math.max(...v), lo = Math.min(...v);
+    const names = n => hi === lo ? 'Even' : p.sections.filter((_, k) => v[k] === n).map(x => x.name).join(', ');
+    p.best = names(hi); p.worst = names(lo);
+  });
+  const secs = [...new Set(d.people.flatMap(p => p.sections.map(x => x.name)))];
+  const sec = (p, n) => p.sections.find(x => x.name === n) || { right: 0, of: 0 };
+  $('sum').textContent = `${done.length} finished, ${live.length} in progress`;
+
+  const meter = (v, text) => { const i = el('i'); i.style.width = v + '%'; return el('td', { className: 'n' }, text, el('span', { className: 'm' + (v < 40 ? ' bad' : '') }, i)); };
+  const td = (t, c = '') => el('td', { className: c, textContent: t });
+  const head = (...h) => el('thead', {}, el('tr', {}, ...h.map(t => el('th', { textContent: t }))));
+  const reset = p => {
+    const b = el('button', { textContent: 'Reset' });
+    b.onclick = async () => {
+      if (b.textContent === 'Reset') { b.textContent = 'Delete attempt?'; setTimeout(() => { b.textContent = 'Reset'; }, 4000); return; }
+      try { await rpc('exam_admin_reset', { p_key: key, p_email: p.email }); admin(key); } catch { $('err').textContent = 'That attempt was not reset. Try again.'; }
+    };
+    return el('td', {}, b);
+  };
+  const who = p => el('td', {}, p.name, el('span', { className: 'dim', textContent: p.email }), el('span', { className: 'dim', textContent: p.college }));
+  $('people').append(head('Rank', 'Candidate', 'Score', ...secs, 'Strongest', 'Weakest', 'Minutes', 'Left tab', 'Status', ''),
+    el('tbody', {}, ...done.map(p => el('tr', {}, td(p.rank, 'n'), who(p), meter(pct(p.score, p.of), `${p.score}/${p.of}`),
+      ...secs.map(n => meter(pct(sec(p, n).right, sec(p, n).of), `${sec(p, n).right}/${sec(p, n).of}`)),
+      td(p.best), td(p.worst), td(p.minutes, 'n'), td(p.switches, 'n'), td(p.status === 'submitted' ? 'Submitted' : 'Timed out'), reset(p))),
+      ...live.map(p => el('tr', {}, td('–'), who(p), td(`${p.answered}/${p.of} answered`), ...secs.map(() => td('')), td(''), td(''), td(''), td(p.switches, 'n'), td('In progress'), reset(p)))));
+
+  $('qs').append(head('Question', 'Section', 'Difficulty', 'Got it right'), el('tbody', {}, ...d.questions.map(q => {
+    const det = el('details', {}, el('summary', { textContent: `${q.id}. ${q.question}` }));
+    if (q.code) det.append(el('pre', { textContent: q.code }));
+    det.append(el('p', { textContent: `Answer: ${q.correct}` }), el('p', { className: 'dim', textContent: q.explanation }));
+    return el('tr', {}, el('td', {}, det), td(q.section), td(q.difficulty), q.seen ? meter(pct(q.right, q.seen), `${pct(q.right, q.seen)}%`) : td('–'));
+  })));
+
+  $('csv').onclick = () => {
+    // a leading apostrophe stops a name like "=cmd()" from running as a formula in Excel
+    const cell = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
+    const rows = [['Rank', 'Name', 'Email', 'Phone', 'College and branch', 'Score', 'Out of', 'Score %', ...secs.map(n => n + ' %'), 'Strongest', 'Weakest', 'Answered', 'Minutes', 'Left tab', 'Status'],
+      ...done.map(p => [p.rank, p.name, p.email, p.phone, p.college, p.score, p.of, pct(p.score, p.of), ...secs.map(n => pct(sec(p, n).right, sec(p, n).of)), p.best, p.worst, p.answered, p.minutes, p.switches, p.status])];
+    const a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })), download: 'intern-results.csv' });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+}
+
+if (location.hash === '#admin') { let k; try { k = sessionStorage.getItem('exam-admin'); } catch {} k ? admin(k) : login(); }
+else boot().catch(() => { app.replaceChildren(el('section', { className: 'end' }, el('h1', { textContent: 'Could not load the test' }), el('p', { textContent: 'Check your connection, then reload this page.' }))); });
+addEventListener('hashchange', () => location.reload());
+}
+</script>
+</body>
+</html>
