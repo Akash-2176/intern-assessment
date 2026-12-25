@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="EzuraArc">
 <meta property="og:url" content="https://assessment.ezuraarc.com/">
 <meta property="og:title" content="EzuraArc Intern Assessment">
-<meta property="og:description" content="30 questions, 28 minutes at most. Logic, code reading, data structures, core CS and practical dev.">
+<meta property="og:description" content="Two phases: 30 questions for everyone, then 10 for the role you choose. Backend, frontend or design.">
 <meta property="og:image" content="https://assessment.ezuraarc.com/og.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -79,7 +79,21 @@ textarea{min-height:96px;resize:vertical;display:block}
 .log li{padding:10px 14px;background:var(--soft);overflow-wrap:anywhere}.log li.team{background:none;border:2px solid var(--ink)}
 .log p{margin:2px 0 0;white-space:pre-wrap}.log .by{font-size:14px}
 #feed{max-height:560px;overflow-y:auto;border:1px solid var(--line);padding:12px;margin:12px 0}#feed .row{margin-top:8px}#feed button{min-height:36px;padding:2px 12px;border-width:1px;font-size:14px}
+#paper.pics{max-width:none}#paper textarea{user-select:text;-webkit-user-select:text}
+.pics #options{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(min-width:761px){.pics #options:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pic{display:grid;gap:8px;align-content:start}.pic .opt{display:grid;grid-template-columns:auto 1fr;padding:10px}
+.pic img,#shot img{display:block;width:100%;background:var(--soft)}.pic .opt img{grid-column:1/-1;height:min(46vh,430px);object-fit:contain}
+.pic button,#shot button{justify-self:start;min-height:36px;padding:2px 12px;border-width:1px;font-size:14px}
+#shot{display:grid;gap:8px;max-width:640px;margin-bottom:20px}#shot img{max-height:52vh;object-fit:contain}
+#why{margin-top:20px;max-width:760px}
+#zoom{position:fixed;inset:0;z-index:9;display:grid;grid-template-rows:auto 1fr;gap:12px;padding:16px;background:var(--bg)}#zoom img{width:100%;height:100%;min-height:0;object-fit:contain}#zoom button{justify-self:end}
+#review{border-top:4px solid var(--ink);padding-top:20px;scroll-margin-top:8px}#review>div{margin-top:28px}#review h3{font-size:18px;margin:0 0 4px;max-width:760px}#review p{margin:6px 0;max-width:760px;white-space:pre-wrap;overflow-wrap:anywhere}
+#review .said{padding:10px 14px;background:var(--soft)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:10px 0}.shots figure{margin:0;padding:8px;border:1px solid var(--line)}.shots figure.on{border:3px solid var(--ink);padding:6px}.shots img{display:block;width:100%;height:230px;object-fit:contain;background:var(--soft)}.shots figcaption{min-height:1.5em;font-size:14px;font-weight:700;padding-top:6px}
+#review ul{margin:8px 0;padding-left:20px;max-width:760px}#review .judge{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0}
 #stop{min-height:36px;padding:2px 12px;border-width:1px;font-size:14px}
+@media(max-width:560px){.pics #options{gap:10px}.pic .opt{padding:6px}.pic .opt img{height:auto;max-height:44vh}}
 @media(max-width:760px){.start{grid-template-columns:1fr;gap:28px}.start{padding-top:32px}.facts b{font-size:42px}}
 </style>
 </head>
@@ -95,6 +109,7 @@ textarea{min-height:96px;resize:vertical;display:block}
       <div class="facts"><div><b id="count"></b>questions</div><div><b id="mins"></b>minutes at most</div></div>
       <p id="topics"></p>
       <ul>
+        <li><b>Phase 1</b> is the same for everyone. <b>Phase 2</b> starts right after it, with 10 simpler questions for the role you choose.</li>
         <li>Every question has its own timer. When it runs out, the test moves on.</li>
         <li><b>You cannot go back.</b> Once you answer or skip a question, it is closed.</li>
         <li>No negative marking, so a guess is better than a skip.</li>
@@ -108,6 +123,7 @@ textarea{min-height:96px;resize:vertical;display:block}
       <label>Register number<input id="regno" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" required></label>
       <label>Full name<input id="name" autocomplete="name" maxlength="80" required></label>
       <label>College and branch<input id="college" maxlength="120" required></label>
+      <label>Role you are applying for<select id="role" required><option value="">Choose a role</option></select></label>
       <label id="codebox" hidden>Access code<input id="code" autocomplete="off" maxlength="60"></label>
       <p class="err" id="err" role="alert"></p>
       <button class="go" id="begin">Start in full screen</button>
@@ -122,8 +138,10 @@ textarea{min-height:96px;resize:vertical;display:block}
     <div class="dim" id="section"></div>
     <p id="text"></p>
     <pre id="snippet" hidden></pre>
+    <div id="shot" hidden></div>
     <div id="options" role="radiogroup" aria-labelledby="text"></div>
-    <div class="nav"><button class="go" id="next">Skip question</button><span class="dim">You cannot come back to this question.</span></div>
+    <label id="why" hidden><span id="why-label"></span><textarea id="why-text" maxlength="2000"></textarea></label>
+    <div class="nav"><button class="go" id="next">Skip question</button><span class="dim" id="hint"></span></div>
   </section>
   <section id="ask" class="gate" role="alertdialog" aria-labelledby="ask-title" hidden>
     <h1 id="ask-title">End the test now?</h1>
@@ -153,8 +171,12 @@ textarea{min-height:96px;resize:vertical;display:block}
       <ul class="log" id="feed" tabindex="0" aria-label="Messages"></ul>
       <form id="reply" hidden><label><span id="reply-to"></span><textarea id="reply-text" maxlength="1000" required></textarea></label>
         <p class="err" id="reply-err" role="alert"></p><div class="row"><button class="go">Send reply</button><button type="button" id="reply-no">Cancel</button></div></form></div>
-    <div><h2 id="sum"></h2><div class="scroll"><table id="people"></table></div></div>
-    <div><h2>How each question did</h2><p class="dim">Almost everyone right or almost everyone wrong means a question is not separating people. Swap it out.</p><div class="scroll"><table id="qs"></table></div></div>
+    <div><h2 id="sum"></h2>
+      <div class="row" style="margin:12px 0"><label>Role<select id="f-role"><option value="">All roles</option><option value="backend">Backend</option><option value="frontend">Frontend</option><option value="design">Design</option></select></label>
+        <label>Rank by<select id="f-sort"><option value="1">Phase 1</option><option value="2">Phase 2</option></select></label></div>
+      <div class="scroll"><table id="people"></table></div></div>
+    <section id="review" aria-live="polite" hidden></section>
+    <div><h2>How each question did</h2><p class="dim">Almost everyone right or almost everyone wrong means a question is not separating people. Swap it out. For design pictures, "right" only means they chose the same one as us.</p><div class="scroll"><table id="qs"></table></div></div>
   </section>
 </template>
 
@@ -201,9 +223,14 @@ function start(intro, who) {
   if (who) { $('regno').value = who.reg_no; $('name').value = who.name; }
   $('title').textContent = intro.title;
   document.title = `${intro.title} | EzuraArc`;
-  $('count').textContent = intro.count;
-  $('mins').textContent = intro.minutes;
-  $('topics').textContent = 'Covers ' + intro.sections.join(', ') + '.';
+  $('role').append(...intro.roles.map(r => el('option', { value: r.id, textContent: r.name })));
+  $('role').onchange = () => {
+    const r = intro.roles.find(x => x.id === $('role').value);
+    $('count').textContent = intro.count + (r || intro.roles[0]).count;
+    $('mins').textContent = intro.minutes + (r ? r.minutes : Math.max(...intro.roles.map(x => x.minutes)));
+    $('topics').textContent = `Phase 1 covers ${intro.sections.join(', ')}. Phase 2 is about ${r ? r.name.toLowerCase() : 'your role: ' + intro.roles.map(x => x.name.toLowerCase()).join(', ').replace(/, (\w+)$/, ' or $1')}.`;
+  };
+  $('role').onchange();
   $('codebox').hidden = !intro.needs_code;
   if (intro.max_away) $('limit').textContent = ` The test ends if you leave ${intro.max_away} ${intro.max_away === 1 ? 'time' : 'times'}.`;
   if (!intro.open && !who) $('err').textContent = 'The test is not open yet. If you already started, enter your details to continue.';
@@ -213,7 +240,7 @@ function start(intro, who) {
     $('err').textContent = '';
     enterFull(); // must happen inside the click, before any waiting
     try {
-      const p = await retry('exam_start', { p_name: $('name').value, p_reg_no: $('regno').value, p_college: $('college').value, p_code: $('code').value });
+      const p = await retry('exam_start', { p_name: $('name').value, p_reg_no: $('regno').value, p_college: $('college').value, p_code: $('code').value, p_role: $('role').value });
       if (p.finished) return done(p);
       if (p.ok) return test(p);
       $('err').textContent = p.error;
@@ -244,7 +271,8 @@ function done(r) {
   const form = el('form', {}, el('label', {}, 'What is this about?', kind), el('label', {}, 'Your message', text), err, send);
   const other = el('button', { textContent: 'Someone else is taking the test', onclick: () => { store.del('exam-token'); location.reload(); } });
   const page = el('section', { className: 'end' }, el('h1', { textContent: r.status === 'submitted' && r.name ? `Done. Thanks, ${r.name}.` : 'Test finished' }),
-    ...(why ? [el('p', { textContent: why })] : []), ...('score' in r ? [el('p', { textContent: `You scored ${r.score} out of ${r.of}.` })] : []), again,
+    ...(why ? [el('p', { textContent: why })] : []), ...('score' in r ? [el('p', { textContent: r.role ? `Phase 1: ${r.score} out of ${r.of}.${'score2' in r ? ` Phase 2: ${r.score2} out of ${r.of2}, plus your written answer.` : ''}` : `You scored ${r.score} out of ${r.of}.` })] : []),
+    ...(r.role === 'design' ? [el('p', { textContent: 'Your design answers have no pass mark. The hiring team reads them.' })] : []), again,
     el('div', { className: 'talk' }, el('h2', { textContent: 'Message the hiring team' }),
       el('p', { className: 'dim', textContent: 'Report a problem or leave a review. Only the hiring team can read it. Replies show up here, so keep this page open or come back to this link on the same browser.' }), log, form), other);
   app.replaceChildren(page);
@@ -288,13 +316,33 @@ function test(p) {
   show('t-test');
   const block = e => e.preventDefault();
   const events = [[document, 'visibilitychange'], [document, 'fullscreenchange'], [window, 'blur'], [window, 'focus']];
-  const blocked = ['copy', 'cut', 'contextmenu', 'dragstart'];
+  const blocked = ['copy', 'cut', 'paste', 'drop', 'contextmenu', 'dragstart'];
   events.forEach(([t, n]) => t.addEventListener(n, watch));
   blocked.forEach(n => document.addEventListener(n, block));
   const tick = setInterval(draw, 200);
 
+  const file = f => 'img/' + f;
+  const photo = (f, alt) => { // tries again if the connection drops while a picture loads
+    let tries = 0;
+    const i = el('img', { src: file(f), alt, draggable: false });
+    i.onerror = () => { if (tries++ < 4) setTimeout(() => { i.src = `${file(f)}?${tries}`; }, 700 * tries); };
+    return i;
+  };
+  const unzoom = () => $('zoom')?.remove();
+  const closer = (f, alt) => el('button', { type: 'button', textContent: 'Look closer', onclick: () => {
+    unzoom();
+    const shut = el('button', { type: 'button', textContent: 'Close', onclick: unzoom });
+    const box = el('div', { id: 'zoom', onclick: unzoom }, shut, photo(f, alt)); // not a dialog: Esc would also leave full screen
+    document.body.append(box);
+    shut.focus();
+  } });
+  const DRAFT = 'exam-draft';
+  const label = () => { $('next').textContent = p.question.kind === 'intro' ? 'Start phase 2' : pick === null && !$('why-text').value.trim() ? 'Skip question' : p.last ? 'Finish' : 'Next'; };
+
   function close() {
     over = true;
+    unzoom();
+    store.del(DRAFT);
     clearInterval(tick);
     events.forEach(([t, n]) => t.removeEventListener(n, watch));
     blocked.forEach(n => document.removeEventListener(n, block));
@@ -311,9 +359,28 @@ function test(p) {
     $('text').textContent = q.question;
     $('snippet').hidden = !q.code;
     $('snippet').textContent = q.code;
-    $('options').replaceChildren(...q.options.map((o, n) => el('label', { className: 'opt' },
-      el('input', { type: 'radio', name: 'opt', onchange: () => { pick = n; $('next').textContent = p.index + 1 === p.count ? 'Finish' : 'Next'; } }), el('span', { textContent: o }))));
-    $('next').textContent = 'Skip question';
+    unzoom();
+    const pics = q.kind === 'pictures', writing = pics || q.kind === 'write', letter = n => 'Design ' + 'ABCD'[n];
+    if (p.phase === 2) $('section').textContent = q.kind === 'intro' ? 'Phase 1 is done' : `Phase 2, ${q.section}`;
+    if (q.kind === 'intro') $('where').textContent = 'Phase 2';
+    (p.preload || []).forEach(f => { new Image().src = file(f); });
+    $('paper').className = pics ? 'pics' : '';
+    $('shot').hidden = !q.image;
+    $('shot').replaceChildren(...(q.image ? [photo(q.image, 'The design to comment on'), closer(q.image, 'The design to comment on')] : []));
+    const radio = n => el('input', { type: 'radio', name: 'opt', onchange: () => { pick = n; label(); } });
+    $('options').hidden = !q.options.length;
+    $('options').replaceChildren(...q.options.map((o, n) => pics
+      ? el('div', { className: 'pic' }, el('label', { className: 'opt' }, radio(n), el('span', { textContent: letter(n) }), photo(o, letter(n))), closer(o, letter(n)))
+      : el('label', { className: 'opt' }, radio(n), el('span', { textContent: o }))));
+    $('why').hidden = !writing;
+    $('why-label').textContent = pics ? 'Why did you choose it? (optional, a sentence is enough)' : 'Your answer (typing only, pasting is off)';
+    $('why-text').style.minHeight = pics ? '72px' : '180px';
+    let draft; try { draft = JSON.parse(store.get(DRAFT)); } catch {}
+    $('why-text').value = writing && draft?.id === q.id ? draft.text : '';
+    $('why-text').disabled = false;
+    $('why-text').oninput = () => { store.set(DRAFT, JSON.stringify({ id: q.id, text: $('why-text').value })); label(); };
+    $('hint').textContent = q.kind === 'intro' ? 'It starts by itself when the timer runs out.' : 'You cannot come back to this question.';
+    label();
     scrollTo(0, 0);
     $('next').disabled = true;
     $('saved').textContent = '';
@@ -326,9 +393,11 @@ function test(p) {
     sending = true;
     $('next').disabled = true;
     $('options').querySelectorAll('input').forEach(i => { i.disabled = true; });
+    $('why-text').disabled = true;
+    const text = $('why-text').value;
     for (let i = 0; !over; i++) {
       try {
-        const r = await rpc('exam_next', { p_token: p.token, p_question: p.question.id, p_pick: pick, p_switches: switches, p_away: Math.round(away) });
+        const r = await rpc('exam_next', { p_token: p.token, p_question: p.question.id, p_pick: pick, p_switches: switches, p_away: Math.round(away), p_text: text });
         if (over) return;
         if (r.finished) return finish(r);
         if (r.ok) return render(r);
@@ -363,6 +432,7 @@ function test(p) {
   }
   function watch() {
     if (over) return;
+    if (document.hidden) unzoom();
     const out = document.hidden || !document.hasFocus() || (canFull && !document.fullscreenElement);
     if (out && entered && !leftAt) { leftAt = Date.now(); switches++; report(true); }
     if (!out) {
@@ -376,11 +446,14 @@ function test(p) {
     $('gate').hidden = !out || asking;
     $('paper').hidden = out || asking;
   }
-  $('stop').onclick = () => { asking = true; $('ask-err').textContent = ''; watch(); $('stay').focus(); };
+  $('stop').onclick = () => { unzoom(); asking = true; $('ask-err').textContent = ''; watch(); $('stay').focus(); };
   $('stay').onclick = async () => { asking = false; await enterFull(); watch(); };
   $('stop-yes').onclick = async () => {
     $('stop-yes').disabled = $('stay').disabled = true;
     try {
+      const text = $('why-text').value;
+      if (text.trim() && !sending) await rpc('exam_next', { p_token: p.token, p_question: p.question.id, p_pick: pick, p_switches: switches, p_away: Math.round(away), p_text: text }); // keep a half-written answer
+      if (over) return;
       const r = await retry('exam_stop', { p_token: p.token }, 4);
       if (over) return;
       if (r.finished) return finish(r);
@@ -428,17 +501,17 @@ async function admin(key) {
   };
 
   const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
-  const done = d.people.filter(p => p.status !== 'in_progress').sort((a, b) => pct(b.score, b.of) - pct(a.score, a.of) || a.minutes - b.minutes);
+  let done = [];
+  const over = d.people.filter(p => p.status !== 'in_progress');
   const live = d.people.filter(p => p.status === 'in_progress');
-  done.forEach((p, i) => {
-    p.rank = i && pct(p.score, p.of) === pct(done[i - 1].score, done[i - 1].of) ? done[i - 1].rank : i + 1; // equal scores share a rank
+  over.forEach(p => {
     const v = p.sections.map(x => pct(x.right, x.of)), hi = Math.max(...v), lo = Math.min(...v);
     const names = n => hi === lo ? 'Even' : p.sections.filter((_, k) => v[k] === n).map(x => x.name).join(', ');
     p.best = names(hi); p.worst = names(lo);
   });
   const secs = [...new Set(d.people.flatMap(p => p.sections.map(x => x.name)))];
   const sec = (p, n) => p.sections.find(x => x.name === n) || { right: 0, of: 0 };
-  $('sum').textContent = `${done.length} finished, ${live.length} in progress`;
+  const ROLE = { backend: 'Backend', frontend: 'Frontend', design: 'Design' }, VERDICT = { shortlist: 'Shortlist', maybe: 'Maybe', no: 'No' };
 
   const meter = (v, text) => { const i = el('i'); i.style.width = v + '%'; return el('td', { className: 'n' }, text, el('span', { className: 'm' + (v < 40 ? ' bad' : '') }, i)); };
   const td = (t, c = '') => el('td', { className: c, textContent: t });
@@ -458,12 +531,63 @@ async function admin(key) {
   const actions = p => el('td', {}, el('div', { className: 'row', style: 'gap:6px;flex-direction:column;align-items:start' }, retake(p.reg_no), twice('Delete', 'Delete with messages?', 'exam_admin_reset', { p_reg_no: p.reg_no })));
   const STATUS = { submitted: 'Submitted', timed_out: 'Timed out', ended: 'Ended: left too often', stopped: 'Ended early by candidate' };
   const left = p => el('td', { className: 'n' }, `${p.switches}×`, el('span', { className: 'dim', textContent: p.away ? `${p.away}s away` : '' }), el('span', { className: 'dim', textContent: p.fullscreen ? '' : 'No full screen' }));
-  const who = p => el('td', {}, p.name, el('span', { className: 'dim', textContent: p.reg_no }), el('span', { className: 'dim', textContent: p.college }));
-  $('people').append(head('Rank', 'Candidate', 'Score', ...secs, 'Strongest', 'Weakest', 'Minutes', 'Left screen', 'Status', ''),
-    el('tbody', {}, ...done.map(p => el('tr', {}, td(p.rank, 'n'), who(p), meter(pct(p.score, p.of), `${p.score}/${p.of}`),
-      ...secs.map(n => meter(pct(sec(p, n).right, sec(p, n).of), `${sec(p, n).right}/${sec(p, n).of}`)),
-      td(p.best), td(p.worst), td(p.minutes, 'n'), left(p), td(STATUS[p.status]), actions(p))),
-      ...live.map(p => el('tr', {}, td('–'), who(p), td(`On question ${Math.min(p.pos + 1, p.of)} of ${p.of}`), ...secs.map(() => td('')), td(''), td(''), td(''), left(p), td('In progress'), actions(p)))));
+  const who = p => el('td', {}, p.name, el('span', { className: 'dim', textContent: p.reg_no }), el('span', { className: 'dim', textContent: p.college }), el('b', { textContent: ROLE[p.role] || 'No role' }));
+  const second = p => !p.role ? td('–') : el('td', { className: 'n' }, p.role === 'design' ? `${p.score2}/${p.of2} like ours` : `${p.score2}/${p.of2}`, el('span', { className: 'dim', textContent: `${p.wrote} written` }), el('button', { textContent: 'Review', style: 'margin-top:6px', onclick: () => review(p) }));
+  function people() {
+    const role = $('f-role').value, by = $('f-sort').value, one = p => pct(p.score, p.of), two = p => pct(p.score2, p.of2), key = by === '2' ? two : one, tie = by === '2' ? one : two;
+    done = over.filter(p => !role || p.role === role).sort((a, b) => key(b) - key(a) || tie(b) - tie(a) || a.minutes - b.minutes);
+    done.forEach((p, i) => { p.rank = i && key(p) === key(done[i - 1]) ? done[i - 1].rank : i + 1; }); // equal scores share a rank
+    const now = live.filter(p => !role || p.role === role);
+    $('sum').textContent = `${done.length} finished, ${now.length} in progress`;
+    $('people').replaceChildren(head('Rank', 'Candidate', 'Phase 1', ...secs, 'Phase 2', 'Decision', 'Minutes', 'Left screen', 'Status', ''),
+      el('tbody', {}, ...done.map(p => el('tr', {}, td(p.rank, 'n'), who(p), meter(one(p), `${p.score}/${p.of}`),
+        ...secs.map(n => meter(pct(sec(p, n).right, sec(p, n).of), `${sec(p, n).right}/${sec(p, n).of}`)),
+        second(p), el('td', {}, el('b', { textContent: VERDICT[p.verdict] || '–' })), td(p.minutes, 'n'), left(p), td(STATUS[p.status]), actions(p))),
+        ...now.map(p => el('tr', {}, td('–'), who(p), td(`Closed ${p.closed} of ${p.total}`), ...secs.map(() => td('')), td(''), td(''), td(''), left(p), td('In progress'), actions(p)))));
+  }
+  $('f-role').onchange = $('f-sort').onchange = people;
+  people();
+
+  /* phase 2 answers of one person, with a private decision */
+  async function review(p) {
+    const box = $('review'), err = el('p', { className: 'err', role: 'alert' });
+    let r;
+    try { r = await rpc('exam_admin_answers', { p_key: key, p_reg_no: p.reg_no }); } catch { r = { error: 'The answers could not be loaded. Try again.' }; }
+    if (!r.ok) { $('err').textContent = r.error; $('err').scrollIntoView(); return; }
+    const said = t => el('p', { className: t ? 'said' : 'dim', textContent: t || 'Nothing written.' });
+    const cards = r.answers.map((q, i) => {
+      const card = el('div', {}, el('span', { className: 'dim', textContent: `${i + 1}. ${q.topic}` }), el('h3', { textContent: q.question }));
+      if (q.code) card.append(el('pre', { textContent: q.code }));
+      if (q.image) card.append(el('div', { className: 'shots' }, el('figure', {}, el('img', { src: 'img/' + q.image, alt: 'The design they commented on', loading: 'lazy' }))));
+      if (q.kind === 'pictures') card.append(el('div', { className: 'shots' }, ...q.options.map((f, n) => el('figure', { className: q.pick === n ? 'on' : '' },
+        el('img', { src: 'img/' + f, alt: `Option ${n + 1}`, loading: 'lazy' }), el('figcaption', { textContent: [q.pick === n ? 'Their choice' : '', n === 0 ? 'Our choice' : ''].filter(Boolean).join(' and ') })))));
+      if (q.kind === 'choice') card.append(el('p', { textContent: q.pick == null ? 'No answer.' : `${q.pick === 0 ? 'Right' : 'Wrong'}: ${q.options[q.pick]}` }), ...(q.pick === 0 ? [] : [el('p', { className: 'dim', textContent: `Right answer: ${q.options[0]}` })]));
+      else { if (q.kind === 'pictures' && q.pick == null) card.append(el('p', { textContent: 'No choice made.' })); card.append(said(q.text), el('p', { className: 'dim', textContent: (q.kind === 'pictures' ? 'Why we chose ours: ' : '') + q.explanation })); }
+      if (!q.reached) card.append(el('p', { className: 'dim', textContent: 'They did not reach this question.' }));
+      return card;
+    });
+    const verdict = el('select', {}, el('option', { value: '', textContent: 'Not decided' }), ...Object.entries(VERDICT).map(([value, textContent]) => el('option', { value, textContent })));
+    verdict.value = r.verdict || '';
+    const note = el('input', { maxLength: 2000, value: r.note, placeholder: 'Only the hiring team sees this' });
+    const save = async next => {
+      err.textContent = '';
+      try {
+        const s = await rpc('exam_admin_review', { p_key: key, p_reg_no: p.reg_no, p_verdict: verdict.value, p_note: note.value });
+        if (!s.ok) { err.textContent = s.error; return; }
+        p.verdict = verdict.value || null; p.note = note.value.trim();
+        people();
+        const at = done.indexOf(p), more = next && [...done.slice(at + 1), ...done.slice(0, at)].find(x => x.role && !x.verdict);
+        if (more) return review(more);
+        err.textContent = next ? 'Saved. Nobody else is waiting for a decision here.' : 'Saved.';
+      } catch { err.textContent = 'The decision was not saved. Try again.'; }
+    };
+    box.replaceChildren(el('div', { className: 'row', style: 'justify-content:space-between;margin:0' }, el('h2', { textContent: `${p.name} (${p.reg_no}), ${ROLE[p.role]}` }), el('button', { textContent: 'Close', onclick: () => { box.hidden = true; } })),
+      el('p', { className: 'dim', textContent: `Phase 1: ${p.score} of ${p.of}. Phase 2: ${p.score2} of ${p.of2}${p.role === 'design' ? ' the same as our choice. A different choice is not a wrong one.' : ' right.'}` }), ...cards,
+      el('div', { className: 'judge row' }, el('label', {}, 'Decision', verdict), el('label', { style: 'flex:1;min-width:200px' }, 'Private note', note),
+        el('button', { className: 'go', textContent: 'Save and next', onclick: () => save(true) }), el('button', { textContent: 'Save', onclick: () => save(false) }), err));
+    box.hidden = false;
+    box.scrollIntoView();
+  }
 
   /* messages: one feed for everyone, refreshed on its own so a half-written reply is not lost */
   let to = null, seen = '';
@@ -511,7 +635,7 @@ async function admin(key) {
   $('qs').append(head('Question', 'Section', 'Difficulty', 'Seconds', 'Got it right'), el('tbody', {}, ...d.questions.map(q => {
     const det = el('details', {}, el('summary', { textContent: `${q.id}. ${q.question}` }));
     if (q.code) det.append(el('pre', { textContent: q.code }));
-    det.append(el('p', { textContent: `Answer: ${q.correct}` }), el('p', { className: 'dim', textContent: q.explanation }));
+    det.append(q.kind === 'pictures' ? el('div', { className: 'shots' }, el('figure', {}, el('img', { src: 'img/' + q.correct, alt: 'Our choice', loading: 'lazy' }))) : el('p', { textContent: `Answer: ${q.correct}` }), el('p', { className: 'dim', textContent: q.explanation }));
     return el('tr', {}, el('td', {}, det), td(q.section), td(q.difficulty), td(q.seconds, 'n'), q.seen ? meter(pct(q.right, q.seen), `${pct(q.right, q.seen)}%`) : td('–'));
   })));
 
@@ -519,8 +643,8 @@ async function admin(key) {
     // a leading apostrophe stops a name like "=cmd()" from running as a formula in Excel
     // register numbers are written as text so Excel does not round long ones
     const cell = v => { if (v?.text) return `"=""${v.text}"""`; let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
-    const rows = [['Rank', 'Register number', 'Name', 'College and branch', 'Score', 'Out of', 'Score %', ...secs.map(n => n + ' %'), 'Strongest', 'Weakest', 'Answered', 'Minutes', 'Times left screen', 'Seconds away', 'Full screen', 'Status'],
-      ...done.map(p => [p.rank, { text: p.reg_no }, p.name, p.college, p.score, p.of, pct(p.score, p.of), ...secs.map(n => pct(sec(p, n).right, sec(p, n).of)), p.best, p.worst, p.answered, p.minutes, p.switches, p.away, p.fullscreen ? 'Yes' : 'Not supported', STATUS[p.status]])];
+    const rows = [['Rank', 'Register number', 'Name', 'College and branch', 'Role', 'Phase 1', 'Out of', 'Phase 1 %', ...secs.map(n => n + ' %'), 'Phase 2', 'Phase 2 out of', 'Written answers', 'Decision', 'Private note', 'Strongest', 'Weakest', 'Answered', 'Minutes', 'Times left screen', 'Seconds away', 'Full screen', 'Status'],
+      ...done.map(p => [p.rank, { text: p.reg_no }, p.name, p.college, ROLE[p.role] || '', p.score, p.of, pct(p.score, p.of), ...secs.map(n => pct(sec(p, n).right, sec(p, n).of)), p.role ? p.score2 : '', p.role ? p.of2 : '', p.wrote, VERDICT[p.verdict] || '', p.note, p.best, p.worst, p.answered, p.minutes, p.switches, p.away, p.fullscreen ? 'Yes' : 'Not supported', STATUS[p.status]])];
     const a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })), download: 'intern-results.csv' });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
