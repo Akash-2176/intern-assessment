@@ -16,13 +16,13 @@ main{max-width:1000px;margin:auto;padding:0 20px 64px}
 main.wide{max-width:1400px}
 h1,h2{font-stretch:112%;font-weight:800;line-height:1.08;margin:0}
 h1{font-size:clamp(34px,7vw,56px)}h2{font-size:24px}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{min-height:44px;padding:8px 18px;border:2px solid var(--ink);background:var(--bg);font-weight:700;cursor:pointer}
 button.go{background:var(--ink);color:var(--on)}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
-input,select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--dim);border-radius:0;background:var(--bg)}
-label{display:block;font-weight:600}label input,label select{margin-top:4px;font-weight:400}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--dim);border-radius:0;background:var(--bg)}
+label{display:block;font-weight:600}label input,label select,label textarea{margin-top:4px;font-weight:400}
 .err{color:var(--red);font-weight:600;min-height:1.5em;margin:0}
 .dim{color:var(--dim)}
 .start{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding-top:56px;border-top:10px solid var(--ink)}
@@ -54,6 +54,14 @@ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);verti
 td.n{font-variant-numeric:tabular-nums;white-space:nowrap}td .dim{display:block;font-size:13px}
 .m{display:block;height:6px;width:64px;background:var(--line);margin-top:4px}.m i{display:block;height:100%;background:var(--ink)}.m.bad i{background:var(--red)}
 td button{min-height:32px;padding:2px 10px;border-width:1px;font-size:13px}
+textarea{min-height:96px;resize:vertical;display:block}
+.talk{width:100%;max-width:640px;display:grid;gap:16px;margin-top:16px;padding-top:24px;border-top:1px solid var(--line)}.talk h2,.talk p{margin:0}
+.talk form{display:grid;gap:12px;justify-items:start}.talk label{width:100%}
+.log{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.log li{padding:10px 14px;background:var(--soft);overflow-wrap:anywhere}.log li.team{background:none;border:2px solid var(--ink)}
+.log p{margin:2px 0 0;white-space:pre-wrap}.log .by{font-size:14px}
+#feed{max-height:560px;overflow-y:auto;border:1px solid var(--line);padding:12px;margin:12px 0}#feed .row{margin-top:8px}#feed button{min-height:36px;padding:2px 12px;border-width:1px;font-size:14px}
+#stop{min-height:36px;padding:2px 12px;border-width:1px;font-size:14px}
 @media(max-width:760px){.start{grid-template-columns:1fr;gap:28px}.start{padding-top:32px}.facts b{font-size:42px}}
 </style>
 </head>
@@ -73,6 +81,7 @@ td button{min-height:32px;padding:2px 10px;border-width:1px;font-size:13px}
         <li>The test runs in full screen. Leaving it, switching tabs or refreshing is counted and shown to the hiring team.<span id="limit"></span></li>
         <li>Work on your own, without AI tools or search. Use a laptop if you can.</li>
         <li>If you get disconnected, open this link again and enter the same register number and name. The timers keep running while you are away.</li>
+        <li>If something breaks, press End test. You can then send the hiring team a message. Messages are closed during the test.</li>
       </ul>
     </div>
     <form id="form">
@@ -87,7 +96,7 @@ td button{min-height:32px;padding:2px 10px;border-width:1px;font-size:13px}
 </template>
 
 <template id="t-test">
-  <div class="bar"><span id="clock" role="timer"></span><span id="saved" class="dim" role="status"></span><span id="where"></span></div>
+  <div class="bar"><span id="clock" role="timer"></span><span id="saved" class="dim" role="status"></span><span id="where"></span><button id="stop">End test</button></div>
   <div class="track"><i id="time"></i></div>
   <section id="paper">
     <div class="dim" id="section"></div>
@@ -95,6 +104,13 @@ td button{min-height:32px;padding:2px 10px;border-width:1px;font-size:13px}
     <pre id="snippet" hidden></pre>
     <div id="options" role="radiogroup" aria-labelledby="text"></div>
     <div class="nav"><button class="go" id="next">Skip question</button><span class="dim">You cannot come back to this question.</span></div>
+  </section>
+  <section id="ask" class="gate" role="alertdialog" aria-labelledby="ask-title" hidden>
+    <h1 id="ask-title">End the test now?</h1>
+    <p>You cannot continue after this. Questions you have not answered count as unanswered. You can send the hiring team a message on the next screen.</p>
+    <p class="dim">The timer is still running.</p>
+    <p class="err" id="ask-err" role="alert"></p>
+    <div class="row"><button class="go" id="stay">Keep going</button><button id="stop-yes">End the test</button></div>
   </section>
   <section id="gate" class="gate" role="alertdialog" aria-labelledby="gate-title" hidden>
     <h1 id="gate-title"></h1><p id="gate-text"></p><button class="go" id="back">Return to the test</button>
@@ -113,6 +129,10 @@ td button{min-height:32px;padding:2px 10px;border-width:1px;font-size:13px}
       <label>Candidates see score<select id="s-score"><option value="">No</option><option value="1">Yes</option></select></label>
       <button class="go">Save settings</button>
     </form>
+    <div><h2 id="inbox">Messages</h2><p class="dim">Candidates can write here only after their test is over. Each person sees only their own messages and your replies.</p>
+      <ul class="log" id="feed" tabindex="0" aria-label="Messages"></ul>
+      <form id="reply" hidden><label><span id="reply-to"></span><textarea id="reply-text" maxlength="1000" required></textarea></label>
+        <p class="err" id="reply-err" role="alert"></p><div class="row"><button class="go">Send reply</button><button type="button" id="reply-no">Cancel</button></div></form></div>
     <div><h2 id="sum"></h2><div class="scroll"><table id="people"></table></div></div>
     <div><h2>How each question did</h2><p class="dim">Almost everyone right or almost everyone wrong means a question is not separating people. Swap it out.</p><div class="scroll"><table id="qs"></table></div></div>
   </section>
@@ -149,20 +169,23 @@ async function boot() {
     const p = await retry('exam_resume', { p_token: token });
     if (p.finished) return done(p);
     if (p.ok) return test(p);
+    const m = await retry('exam_messages', { p_token: token }); // the attempt is gone if they were given another one
+    if (m.ok) return done({ status: 'reattempt', token, name: m.name });
     store.del('exam-token');
   }
   start(await retry('exam_intro'));
 }
 
-function start(intro) {
+function start(intro, who) {
   show('t-start');
+  if (who) { $('regno').value = who.reg_no; $('name').value = who.name; }
   document.title = $('title').textContent = intro.title;
   $('count').textContent = intro.count;
   $('mins').textContent = intro.minutes;
   $('topics').textContent = 'Covers ' + intro.sections.join(', ') + '.';
   $('codebox').hidden = !intro.needs_code;
   if (intro.max_away) $('limit').textContent = ` The test ends if you leave ${intro.max_away} ${intro.max_away === 1 ? 'time' : 'times'}.`;
-  if (!intro.open) $('err').textContent = 'The test is not open yet. If you already started, enter your details to continue.';
+  if (!intro.open && !who) $('err').textContent = 'The test is not open yet. If you already started, enter your details to continue.';
   $('form').onsubmit = async e => {
     e.preventDefault();
     $('begin').disabled = true;
@@ -184,18 +207,63 @@ const canFull = !!root.requestFullscreen; // iPhones cannot do this, so they are
 const enterFull = () => canFull ? root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}) : null;
 const leaveFull = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
 
-function done(r, name) {
-  store.del('exam-token');
+const at = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+/* the page after the test: result, then a private conversation with the hiring team */
+function done(r) {
+  store.set('exam-token', r.token); // kept so a reload comes back here
   leaveFull();
-  const why = { timed_out: 'Time ran out, so the test has closed. Your answers were saved.', ended: 'The test ended because you left the screen too many times. Your answers were saved.' }[r.status]
-    || 'Your answers are in. The hiring team will be in touch.';
-  app.replaceChildren(el('section', { className: 'end' }, el('h1', { textContent: name ? `Done. Thanks, ${name}.` : 'Test finished' }),
-    el('p', { textContent: why }), ...('score' in r ? [el('p', { textContent: `You scored ${r.score} out of ${r.of}.` })] : []), el('p', { textContent: 'You can close this tab.' })));
+  const why = { timed_out: 'Time ran out, so the test has closed. Your answers were saved.', ended: 'The test ended because you left the screen too many times. Your answers were saved.',
+    stopped: 'You ended the test early. The answers you gave were saved.', reattempt: '' }[r.status] ?? 'Your answers are in. The hiring team will be in touch.';
+  const broke = r.status !== 'submitted';
+  const log = el('ul', { className: 'log' }), err = el('p', { className: 'err', role: 'alert' }), again = el('div'), send = el('button', { className: 'go', textContent: 'Send message' });
+  const kind = el('select', {}, el('option', { value: 'problem', textContent: 'Report a problem' }), el('option', { value: 'feedback', textContent: 'Leave a review' }));
+  kind.value = broke ? 'problem' : 'feedback';
+  const text = el('textarea', { maxLength: 1000, required: true, placeholder: 'What happened, and on which question?' });
+  const form = el('form', {}, el('label', {}, 'What is this about?', kind), el('label', {}, 'Your message', text), err, send);
+  const other = el('button', { textContent: 'Someone else is taking the test', onclick: () => { store.del('exam-token'); location.reload(); } });
+  const page = el('section', { className: 'end' }, el('h1', { textContent: r.status === 'submitted' && r.name ? `Done. Thanks, ${r.name}.` : 'Test finished' }),
+    ...(why ? [el('p', { textContent: why })] : []), ...('score' in r ? [el('p', { textContent: `You scored ${r.score} out of ${r.of}.` })] : []), again,
+    el('div', { className: 'talk' }, el('h2', { textContent: 'Message the hiring team' }),
+      el('p', { className: 'dim', textContent: 'Report a problem or leave a review. Only the hiring team can read it. Replies show up here, so keep this page open or come back to this link on the same browser.' }), log, form), other);
+  app.replaceChildren(page);
+
+  let seen = '';
+  function draw(m) {
+    const now = JSON.stringify([m.messages, m.reattempt]);
+    if (now === seen) return;
+    seen = now;
+    log.replaceChildren(...m.messages.map(x => { const team = x.kind === 'reply' || x.kind === 'reattempt';
+      return el('li', { className: team ? 'team' : '' }, el('span', { className: 'dim by', textContent: `${team ? 'Hiring team' : 'You'}, ${at(x.at)}` }), el('p', { textContent: x.body })); }));
+    again.replaceChildren(...(m.reattempt ? [el('p', { textContent: 'The hiring team has given you another attempt. It starts from question 1.' }),
+      el('button', { className: 'go', textContent: 'Take the test again', onclick: async e => {
+        e.target.disabled = true;
+        try { const intro = await retry('exam_intro'); clearInterval(poll); start(intro, m); } catch { e.target.disabled = false; err.textContent = 'Could not reach the server. Try again.'; }
+      } })] : []));
+  }
+  const load = async () => {
+    if (!page.isConnected) return clearInterval(poll);
+    if (document.hidden) return;
+    try { const m = await rpc('exam_messages', { p_token: r.token }); if (m.ok && page.isConnected) draw(m); } catch {} // tried again on the next round
+  };
+  const poll = setInterval(load, 20000);
+  load();
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (!text.value.trim()) return;
+    send.disabled = true;
+    err.textContent = '';
+    try {
+      const m = await rpc('exam_messages', { p_token: r.token, p_body: text.value, p_kind: kind.value });
+      if (m.ok) { text.value = ''; draw(m); } else err.textContent = m.error;
+    } catch { err.textContent = 'Your message was not sent. Check your connection and try again.'; }
+    send.disabled = false;
+  };
 }
 
 function test(p) {
   store.set('exam-token', p.token);
-  let pick = null, end = 0, sending = true, over = false, switches = p.switches, away = p.away, leftAt = 0, entered = false;
+  let pick = null, end = 0, sending = true, over = false, switches = p.switches, away = p.away, leftAt = 0, entered = false, asking = false;
   show('t-test');
   const block = e => e.preventDefault();
   const events = [[document, 'visibilitychange'], [document, 'fullscreenchange'], [window, 'blur'], [window, 'focus']];
@@ -204,13 +272,13 @@ function test(p) {
   blocked.forEach(n => document.addEventListener(n, block));
   const tick = setInterval(draw, 200);
 
-  function finish(r) {
+  function close() {
     over = true;
     clearInterval(tick);
     events.forEach(([t, n]) => t.removeEventListener(n, watch));
     blocked.forEach(n => document.removeEventListener(n, block));
-    done(r, p.name);
   }
+  function finish(r) { close(); done({ token: p.token, name: p.name, ...r }); }
 
   function render(next) {
     p = next;
@@ -242,8 +310,9 @@ function test(p) {
         if (over) return;
         if (r.finished) return finish(r);
         if (r.ok) return render(r);
-        $('saved').textContent = r.error;
-        return;
+        close(); // the hiring team removed this attempt
+        leaveFull();
+        return boot();
       } catch {
         if (over) return;
         $('saved').textContent = 'Connection lost. Retrying…';
@@ -281,9 +350,22 @@ function test(p) {
     }
     $('gate-title').textContent = entered ? 'You left the test' : 'Continue your test';
     $('gate-text').textContent = 'The timer is still running.' + (switches ? ` Times you have left so far: ${switches}${p.max_away ? `. The test ends at ${p.max_away}` : ''}.` : '');
-    $('gate').hidden = !out;
-    $('paper').hidden = out;
+    $('ask').hidden = !asking;
+    $('gate').hidden = !out || asking;
+    $('paper').hidden = out || asking;
   }
+  $('stop').onclick = () => { asking = true; $('ask-err').textContent = ''; watch(); $('stay').focus(); };
+  $('stay').onclick = async () => { asking = false; await enterFull(); watch(); };
+  $('stop-yes').onclick = async () => {
+    $('stop-yes').disabled = $('stay').disabled = true;
+    try {
+      const r = await retry('exam_stop', { p_token: p.token }, 4);
+      if (over) return;
+      if (r.finished) return finish(r);
+      close(); leaveFull(); return boot();
+    } catch { if (!over) $('ask-err').textContent = 'The test did not end because the server could not be reached. Try again.'; }
+    if (!over) $('stop-yes').disabled = $('stay').disabled = false;
+  };
   $('back').onclick = async () => { window.focus(); await enterFull(); watch(); };
 
   render(p);
@@ -301,7 +383,9 @@ function login(msg = '') {
   app.replaceChildren(form);
 }
 
+let inbox;
 async function admin(key) {
+  clearInterval(inbox);
   let d;
   try { d = await rpc('exam_admin', { p_key: key }); } catch { return login('Could not reach the server. Try again.'); }
   if (!d.ok) { try { sessionStorage.removeItem('exam-admin'); } catch {} return login(d.error); }
@@ -337,22 +421,70 @@ async function admin(key) {
   const meter = (v, text) => { const i = el('i'); i.style.width = v + '%'; return el('td', { className: 'n' }, text, el('span', { className: 'm' + (v < 40 ? ' bad' : '') }, i)); };
   const td = (t, c = '') => el('td', { className: c, textContent: t });
   const head = (...h) => el('thead', {}, el('tr', {}, ...h.map(t => el('th', { textContent: t }))));
-  const reset = p => {
-    const b = el('button', { textContent: 'Reset' });
+  const twice = (label, sure, fn, args) => { // the first click asks, the second one does it
+    const b = el('button', { textContent: label });
     b.onclick = async () => {
-      if (b.textContent === 'Reset') { b.textContent = 'Delete attempt?'; setTimeout(() => { b.textContent = 'Reset'; }, 4000); return; }
-      try { await rpc('exam_admin_reset', { p_key: key, p_reg_no: p.reg_no }); admin(key); } catch { $('err').textContent = 'That attempt was not reset. Try again.'; }
+      if (b.textContent === label) { b.textContent = sure; setTimeout(() => { b.textContent = label; }, 4000); return; }
+      b.disabled = true;
+      try { const r = await rpc(fn, { p_key: key, ...args }); if (r.ok) return admin(key); $('err').textContent = r.error || 'Nothing was changed. Refresh and try again.'; }
+      catch { $('err').textContent = 'That did not go through. Try again.'; }
+      b.disabled = false;
     };
-    return el('td', {}, b);
+    return b;
   };
-  const STATUS = { submitted: 'Submitted', timed_out: 'Timed out', ended: 'Ended: left too often' };
+  const retake = reg => twice('Give reattempt', 'Replace attempt?', 'exam_admin_reattempt', { p_reg_no: reg });
+  const actions = p => el('td', {}, el('div', { className: 'row', style: 'gap:6px;flex-wrap:nowrap' }, retake(p.reg_no), twice('Delete', 'Delete with messages?', 'exam_admin_reset', { p_reg_no: p.reg_no })));
+  const STATUS = { submitted: 'Submitted', timed_out: 'Timed out', ended: 'Ended: left too often', stopped: 'Ended early by candidate' };
   const left = p => el('td', { className: 'n' }, `${p.switches}×`, el('span', { className: 'dim', textContent: p.away ? `${p.away}s away` : '' }), el('span', { className: 'dim', textContent: p.fullscreen ? '' : 'No full screen' }));
   const who = p => el('td', {}, p.name, el('span', { className: 'dim', textContent: p.reg_no }), el('span', { className: 'dim', textContent: p.college }));
   $('people').append(head('Rank', 'Candidate', 'Score', ...secs, 'Strongest', 'Weakest', 'Minutes', 'Left screen', 'Status', ''),
     el('tbody', {}, ...done.map(p => el('tr', {}, td(p.rank, 'n'), who(p), meter(pct(p.score, p.of), `${p.score}/${p.of}`),
       ...secs.map(n => meter(pct(sec(p, n).right, sec(p, n).of), `${sec(p, n).right}/${sec(p, n).of}`)),
-      td(p.best), td(p.worst), td(p.minutes, 'n'), left(p), td(STATUS[p.status]), reset(p))),
-      ...live.map(p => el('tr', {}, td('–'), who(p), td(`On question ${Math.min(p.pos + 1, p.of)} of ${p.of}`), ...secs.map(() => td('')), td(''), td(''), td(''), left(p), td('In progress'), reset(p)))));
+      td(p.best), td(p.worst), td(p.minutes, 'n'), left(p), td(STATUS[p.status]), actions(p))),
+      ...live.map(p => el('tr', {}, td('–'), who(p), td(`On question ${Math.min(p.pos + 1, p.of)} of ${p.of}`), ...secs.map(() => td('')), td(''), td(''), td(''), left(p), td('In progress'), actions(p)))));
+
+  /* messages: one feed for everyone, refreshed on its own so a half-written reply is not lost */
+  let to = null, seen = '';
+  function feed(list) {
+    const now = JSON.stringify(list);
+    if (now === seen) return;
+    const box = $('feed'), low = !seen || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    seen = now;
+    const last = Object.fromEntries(list.map(m => [m.reg_no, m]));
+    const mine = m => m.kind === 'reply' || m.kind === 'reattempt';
+    const waiting = Object.values(last).filter(m => m.kind === 'problem').length;
+    $('inbox').textContent = 'Messages' + (waiting ? ` (${waiting} waiting for a reply)` : '');
+    const KIND = { problem: 'Problem', feedback: 'Review', reply: 'Your reply', reattempt: 'Reattempt' };
+    box.replaceChildren(...list.map(m => {
+      const li = el('li', { className: mine(m) ? 'team' : '' }, el('b', { textContent: `${m.name} (${m.reg_no})` }),
+        el('span', { className: 'dim by', textContent: ` ${KIND[m.kind]}, ${at(m.at)}` }), el('p', { textContent: m.body }));
+      if (last[m.reg_no] === m) {
+        const reached = !m.status ? 'Has not started the reattempt' : m.status === 'in_progress' ? 'Test in progress' : `${STATUS[m.status]}, closed ${m.pos} of ${m.of} questions, left the screen ${m.switches}×`;
+        li.append(el('span', { className: 'dim by', textContent: reached }), el('div', { className: 'row' },
+          el('button', { textContent: 'Reply', onclick: () => { to = m.reg_no; $('reply-to').textContent = `Reply to ${m.name} (${m.reg_no})`; $('reply').hidden = false; $('reply-text').focus(); } }),
+          ...(m.status && m.status !== 'in_progress' ? [retake(m.reg_no)] : [])));
+      }
+      return li;
+    }));
+    if (!list.length) box.append(el('li', { textContent: 'No messages yet.' }));
+    if (low) box.scrollTop = box.scrollHeight;
+  }
+  const pull = async () => { try { const r = await rpc('exam_admin_messages', { p_key: key }); if (r.ok) feed(r.messages); } catch { if (!seen) $('feed').replaceChildren(el('li', { textContent: 'Messages could not be loaded. Trying again shortly.' })); } };
+  pull();
+  clearInterval(inbox);
+  inbox = setInterval(() => document.hidden || pull(), 15000);
+  $('reply-no').onclick = () => { $('reply').hidden = true; };
+  $('reply').onsubmit = async e => {
+    e.preventDefault();
+    const b = e.submitter || $('reply').querySelector('.go');
+    b.disabled = true;
+    $('reply-err').textContent = '';
+    try {
+      const r = await rpc('exam_admin_reply', { p_key: key, p_reg_no: to, p_body: $('reply-text').value });
+      if (r.ok) { $('reply-text').value = ''; $('reply').hidden = true; await pull(); } else $('reply-err').textContent = r.error;
+    } catch { $('reply-err').textContent = 'Your reply was not sent. Try again.'; }
+    b.disabled = false;
+  };
 
   $('qs').append(head('Question', 'Section', 'Difficulty', 'Seconds', 'Got it right'), el('tbody', {}, ...d.questions.map(q => {
     const det = el('details', {}, el('summary', { textContent: `${q.id}. ${q.question}` }));
